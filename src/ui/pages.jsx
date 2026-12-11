@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 // 페이지: 공통 컴포넌트를 조립만 한다. 크기·간격은 components.jsx에서만 정한다.
 import { profile, projects, projectGroups, skills, records, coverLetter } from '../content.mjs';
 import { portfolioDoc } from '../portfolio-content.mjs';
@@ -91,7 +92,7 @@ const ProfileHead = () => (
       {/* PDF: 연락처를 이름 아래 한 줄에 아이콘과 함께 둔다 */}
       <IconLine items={pdfContacts} className="mt-3" />
     </div>
-    <p className="mb-4 text-2xl leading-snug font-semibold tracking-tight mobile:text-xl print:mb-3 print:text-lg">{profile.headline[0]}<br className="mobile:hidden" /> {profile.headline[1]}</p>
+    <p className="mb-4 text-2xl leading-snug font-semibold tracking-tight mobile:text-xl print:mb-3 print:text-lg">{profile.headline.map((line, n) => <Fragment key={line}>{n > 0 && <><br className="mobile:hidden" />{' '}</>}{line}</Fragment>)}</p>
     <Paragraphs items={[profile.introduction]} muted={false} />
   </>
 );
