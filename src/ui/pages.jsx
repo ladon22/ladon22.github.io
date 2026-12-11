@@ -1,5 +1,5 @@
 // 페이지: 공통 컴포넌트를 조립만 한다. 크기·간격은 components.jsx에서만 정한다.
-import { profile, projects, projectGroups, skills, records } from '../content.mjs';
+import { profile, projects, projectGroups, skills, records, coverLetter } from '../content.mjs';
 import { portfolioDoc } from '../portfolio-content.mjs';
 import { origin } from '../site.mjs';
 import { Document } from './layout.jsx';
@@ -98,7 +98,7 @@ const ProfileHead = () => (
 
 function Resume() {
   return (
-    <Document title="이력서" description={profile.headline.join(' ')} route="/" active="resume" pageLabel="이력서" pdf="resume" htmlClass="resume-doc" toc={[['about', '소개'], ['skills', '기술'], ['projects', '프로젝트'], ['training', '교육·수상'], ['background', '학력·자격·병역']]}>
+    <Document title="이력서" description={profile.headline.join(' ')} route="/" active="resume" pageLabel="이력서" pdf="resume" htmlClass="resume-doc" toc={[['about', '소개'], ['skills', '기술'], ['projects', '프로젝트'], ['training', '교육·수상'], ['background', '학력·자격·병역'], ['cover-letter', '자기소개서']]}>
       <section id="about"><ProfileHead /></section>
       <ResumeSection id="skills" title="기술" className="print:break-inside-avoid">
         <dl className="print:pt-1.5">
@@ -139,6 +139,15 @@ function Resume() {
       </ResumeSection>
       <Records id="training" title="교육·수상" items={records.training} />
       <Records id="background" title="학력·자격·병역" items={records.background} />
+      {/* 자기소개서: 인쇄에서는 새 쪽에서 시작한다 */}
+      <ResumeSection id="cover-letter" title="자기소개서" className="print:mt-0 print:break-before-page">
+        {coverLetter.map(part => (
+          <article key={part.title} className="pt-7 mobile:pt-6 print:pt-6">
+            <h3 className={cx(text.item, 'print:break-after-avoid')}>{part.title}</h3>
+            {part.paragraphs.map(paragraph => <p key={paragraph} className={cx(text.body, 'mt-2.5 text-secondary')}>{paragraph}</p>)}
+          </article>
+        ))}
+      </ResumeSection>
       <DocumentNext label="구현 구조와 문제 해결 과정을 더 자세히" href="/portfolio/">포트폴리오 보기</DocumentNext>
     </Document>
   );
