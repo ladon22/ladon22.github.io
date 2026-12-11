@@ -48,7 +48,7 @@
   @media print {
     html { font-size: 85.7%; scroll-behavior: auto; }
     /* 이력서만 한 단계 크게 (본문 14px → 9.75pt). 그림이 많은 긴 문서까지 키우면 쪽 나눔이 밀려 거의 빈 쪽이 늘어난다 */
-    html.resume-doc { font-size: 92.9%; }
+    html.resume-doc { font-size: 89%; }
     * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     a { color: inherit !important; }
     h1, h2, h3, h4, p { orphans: 3; widows: 3; }

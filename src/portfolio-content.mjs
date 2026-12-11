@@ -2,13 +2,16 @@
 //
 // 항목 하나의 모양:
 //   id, title, points(불릿), figures(도식·캡처), gallery(화면 캡처 묶음), examples(코드)
-// figures: 줄 단위 목록. 한 줄에 그림을 여러 개 두면 나란히 놓인다. width는 본문 폭에 대한 비율(%)
-// examples: { label, lang('csharp' | 'cpp'), code }
+// figures: 줄 단위 목록. svg: '이름'은 scripts/draw-diagrams.mjs가 그린 도식, src: '파일'은 화면 캡처. 한 줄에 그림을 여러 개 두면 나란히 놓인다. width는 본문 폭에 대한 비율(%)
+// examples: { label, lang('csharp' | 'cpp'), code } 또는 pair(코드, 코드) — 좌우로 나란히
+// 긴 함수는 핵심 줄만 싣고 이름표에 '발췌'라고 적는다. 전체 코드는 프로젝트의 GitHub 링크에 있다
 // 트러블슈팅 불릿은 반드시 '문제: / 원인: / 해결: / 결과:' 네 줄 (scripts/check.mjs가 확인한다)
 // 가운뎃점(·)은 나열에만 쓴다. 그림 설명(alt)과 코드 이름표(label)에서 구분은 콜론이나 괄호로 한다.
 
 const cs = (label, code) => ({ label, lang: 'csharp', code: code.trim() });
 const cpp = (label, code) => ({ label, lang: 'cpp', code: code.trim() });
+// 짝인 코드 두 개를 좌우로 나란히 놓는다 (수정 전/후, 발행/구독)
+const pair = (left, right) => ({ pair: [left, right] });
 
 export const portfolioDoc = {
   'crown-rush': {
@@ -31,7 +34,7 @@ export const portfolioDoc = {
           '조회 빈도가 다른 데이터를 순위 계산용 노드(`Leaderboard`)와 표시용 노드(`Users`)로 분리해, 정렬 쿼리가 프로필 없이 점수만 내려받도록 설계',
           '랭킹 화면은 `Leaderboard`를 `OrderByValue` + `LimitToLast`로 정렬 조회한 뒤, 뽑힌 uid의 이름과 사진만 `Users`에서 병렬로 요청하고 `Task.WhenAll`로 모아 한 번에 표시'
         ],
-        figures: [[{ src: 'cr-ranking-flow.png', alt: '로그인부터 랭킹 저장, 조회까지의 흐름', width: 100 }]]
+        figures: [[{ svg: 'cr-ranking-flow', alt: '로그인부터 랭킹 저장, 조회까지의 흐름', width: 100 }]]
       },
       {
         id: 'admob', title: 'Google AdMob 리워드 광고 시스템',
@@ -55,32 +58,32 @@ export const portfolioDoc = {
           'Enemy → Player 전환은 `TurnManager`가 스스로 이어가고, Player → Enemy 전환은 `PlayerController`가 이동 애니메이션을 마친 뒤에만 시작',
           '`GameManager.ChangeState`로 상태를 바꾸면 다른 코드는 `CurrentState`를 참조해 동작 여부를 판단, 적 행동 중 게임오버가 되면 루프를 멈춰 게임오버 상태가 PlayerTurn으로 덮어써지지 않도록 처리'
         ],
-        figures: [[{ src: 'cr-turn-loop.png', alt: 'PlayerTurnRoutine과 EnemyTurnRoutine의 순환', width: 52 }]],
+        figures: [[{ svg: 'cr-turn-loop', alt: 'PlayerTurnRoutine과 EnemyTurnRoutine의 순환', width: 100 }]],
         examples: [cs('턴 전환 코루틴 (TurnManager.cs)', String.raw`
 private IEnumerator EnemyTurnRoutine()
 {
-    GameManager.Instance.ChangeState(GameState.EnemyTurn);
-    GameManager.Instance.InputController.SetTurnInputBlocked(true);
+  GameManager.Instance.ChangeState(GameState.EnemyTurn);
+  GameManager.Instance.InputController.SetTurnInputBlocked(true);
 
-    if (EnemyManager != null) EnemyManager.ClearAllIntents();
-    yield return new WaitForSeconds(TurnDelay);
+  if (EnemyManager != null) EnemyManager.ClearAllIntents();
+  yield return new WaitForSeconds(TurnDelay);
 
-    yield return StartCoroutine(EnemyManager.ProcessEnemiesTurnRoutine());
+  yield return StartCoroutine(EnemyManager.ProcessEnemiesTurnRoutine());
 
-    if (GameManager.Instance.CurrentState == GameState.GameOver) yield break;
-    // ... 튜토리얼 힌트 생략
-    StartPlayerTurn();
+  if (GameManager.Instance.CurrentState == GameState.GameOver) yield break;
+  // ... 튜토리얼 힌트 생략
+  StartPlayerTurn();
 }
 
 private IEnumerator PlayerTurnRoutine()
 {
-    GameManager.Instance.ChangeState(GameState.PlayerTurn);
-    GameManager.Instance.InputController.SetTurnInputBlocked(false);
+  GameManager.Instance.ChangeState(GameState.PlayerTurn);
+  GameManager.Instance.InputController.SetTurnInputBlocked(false);
 
-    if (EnemyManager != null) EnemyManager.UpdateEnemyIntents();
+  if (EnemyManager != null) EnemyManager.UpdateEnemyIntents();
 
-    yield return new WaitForSeconds(TurnDelay);
-    // ... 튜토리얼 힌트 생략
+  yield return new WaitForSeconds(TurnDelay);
+  // ... 튜토리얼 힌트 생략
 }`)]
       },
       {
@@ -112,22 +115,22 @@ public void SetTurnInputBlocked(bool IsBlocked) { IsTurnInputBlocked = IsBlocked
           '배치 위치는 가장자리 후보 칸을 셔플한 뒤, 다른 적·아이템이 있는 칸과 플레이어 인접 칸, 이미 폰이 있는 열(폰일 때)을 제외한 첫 칸으로 결정',
           '놓을 칸이 없으면 가방에서 꺼내지 않고 다음 스폰으로 넘김'
         ],
-        figures: [[{ src: 'cr-bag.png', alt: '가방 1개: 폰(P) 3, 룩(R) 2, 나이트(N) 2, 비숍(B) 2를 섞어 앞에서부터 소비', width: 46 }]],
+        figures: [[{ svg: 'cr-bag', alt: '가방 1개: 폰(P) 3, 룩(R) 2, 나이트(N) 2, 비숍(B) 2를 섞어 앞에서부터 소비', width: 100 }]],
         examples: [cs('가방 채우기와 셔플 (EnemyManager.cs)', String.raw`
 private void RefillAndShuffleEnemyBag()
 {
-    EnemyBag.Clear();
-    foreach (EnemyBagEntry Entry in BagComposition)
-        for (int i = 0; i < Entry.Count; i++)
-            EnemyBag.Add(Entry.Type);
+  EnemyBag.Clear();
+  foreach (EnemyBagEntry Entry in BagComposition)
+    for (int i = 0; i < Entry.Count; i++)
+      EnemyBag.Add(Entry.Type);
 
-    for(int i = 0; i < EnemyBag.Count; i++)
-    {
-        int RandomIndex = Random.Range(i, EnemyBag.Count);
-        EnemyPieceType Temp = EnemyBag[i];
-        EnemyBag[i] = EnemyBag[RandomIndex];
-        EnemyBag[RandomIndex] = Temp;
-    }
+  for(int i = 0; i < EnemyBag.Count; i++)
+  {
+    int RandomIndex = Random.Range(i, EnemyBag.Count);
+    EnemyPieceType Temp = EnemyBag[i];
+    EnemyBag[i] = EnemyBag[RandomIndex];
+    EnemyBag[RandomIndex] = Temp;
+  }
 }`)]
       },
       {
@@ -139,7 +142,7 @@ private void RefillAndShuffleEnemyBag()
           '하위 클래스는 알고리즘 기준 세 묶음: 슬라이딩 탐색(Rook·Bishop·Queen은 `MoveVectors` 값만 다름), 후보 선택(Knight는 고정 8좌표 중 플레이어와 가장 가까운 칸), 특수 규칙(Pawn은 대각선 포획, 정면이 막히면 정지, 끝 칸에서 Queen으로 승급)',
           '새 기물은 `MoveVectors` 또는 `CalculateNextPosition()`만 구현'
         ],
-        figures: [[{ src: 'cr-enemy-classes.png', alt: '적 기물 클래스 다이어그램', width: 58 }]]
+        figures: [[{ svg: 'cr-enemy-classes', alt: '적 기물 클래스 다이어그램', width: 100 }]]
       }
     ],
     evidence: [
@@ -155,32 +158,32 @@ private void RefillAndShuffleEnemyBag()
           cs('오프라인 선감지와 10초 타임아웃 (FireBaseManager.cs)', String.raw`
 public IEnumerator GoogleLoginRoutine()
 {
-    if (Application.internetReachability == NetworkReachability.NotReachable)
-    {
-        IsLoginSequenceFinished = true;
-        yield break;
-    }
-    IsLoginSequenceFinished = false;
-    Auth = FirebaseAuth.DefaultInstance;
-    PlayGamesPlatform.Instance.Authenticate(ProcessAuthentication);
+  if (Application.internetReachability == NetworkReachability.NotReachable)
+  {
+    IsLoginSequenceFinished = true;
+    yield break;
+  }
+  IsLoginSequenceFinished = false;
+  Auth = FirebaseAuth.DefaultInstance;
+  PlayGamesPlatform.Instance.Authenticate(ProcessAuthentication);
 
-    float elapsed = 0f;
-    while (!IsLoginSequenceFinished)
-    {
-        elapsed += Time.unscaledDeltaTime;
-        if (elapsed >= 10f)
-            IsLoginSequenceFinished = true;
-        yield return null;
-    }
+  float elapsed = 0f;
+  while (!IsLoginSequenceFinished)
+  {
+    elapsed += Time.unscaledDeltaTime;
+    if (elapsed >= 10f)
+      IsLoginSequenceFinished = true;
+    yield return null;
+  }
 }`),
           cs('랭킹 조회 전 오프라인 확인 (RankingUIController.cs)', String.raw`
 if (!IsNetworkAvailable())
 {
-    ShowOfflineWarning();
-    return;
+  ShowOfflineWarning();
+  return;
 }`)
         ],
-        figures: [[{ src: 'cr-offline.jpg', alt: '오프라인일 때 랭킹 화면의 안내', width: 20 }]]
+        figures: [[{ src: 'cr-offline.jpg', alt: '오프라인일 때 랭킹 화면의 안내', width: 15 }]]
       },
       {
         id: 'ump-thread', kind: '트러블슈팅', title: 'UMP 콜백의 비 메인 스레드 호출',
@@ -190,13 +193,13 @@ if (!IsNetworkAvailable())
           '해결: `Awake()`에서 `SynchronizationContext.Current`를 미리 저장해 두고, 호출 스레드가 보장되지 않는 콜백에서는 `MainThreadContext.Post()`로 메인 스레드에 넘긴 뒤 AdMob API 호출',
           '결과: 같은 테스트 옵션으로 실행해 리워드 버튼이 나타나는 것을 확인, 광고 로드 실패·닫힘 콜백도 같은 방식으로 맞춤'
         ],
-        figures: [[{ src: 'cr-ump-exception.png', alt: '개발 빌드 로그에 남은 예외', width: 72 }]],
+        figures: [[{ src: 'cr-ump-exception.png', alt: '개발 빌드 로그에 남은 예외', width: 56 }]],
         examples: [
-          cs('수정 전: 콜백에서 바로 호출 (AdManager.cs)', String.raw`
+          pair(cs('수정 전: 콜백에서 바로 호출 (AdManager.cs)', String.raw`
 private void OnConsentFormDismissed(FormError formError)
 {
-    if (ConsentInformation.CanRequestAds())
-        InitializeAds();
+  if (ConsentInformation.CanRequestAds())
+    InitializeAds();
 }`),
           cs('수정 후: 메인 스레드로 되돌린 뒤 실행 (AdManager.cs)', String.raw`
 private SynchronizationContext MainThreadContext;
@@ -206,12 +209,12 @@ MainThreadContext = SynchronizationContext.Current;
 
 private void OnConsentFormDismissed(FormError formError)
 {
-    MainThreadContext.Post(_ =>
-    {
-        if (ConsentInformation.CanRequestAds())
-            InitializeAds();
-    }, null);
-}`)
+  MainThreadContext.Post(_ =>
+  {
+    if (ConsentInformation.CanRequestAds())
+      InitializeAds();
+  }, null);
+}`))
         ]
       }
     ]
@@ -241,17 +244,17 @@ private void OnConsentFormDismissed(FormError formError)
         ],
         figures: [[
           { src: 'az-grid.jpg', alt: '그리드 인벤토리 화면', width: 20 },
-          { src: 'az-grid-index.png', alt: '물리적 메모리(1D 배열)와 논리적 공간(2D 그리드, Columns = 3)', width: 56 }
+          { svg: 'az-grid-index', alt: '물리적 메모리(1D 배열)와 논리적 공간(2D 그리드, Columns = 3)', width: 80 }
         ]],
         examples: [cpp('인덱스와 좌표 변환 (UAZInventoryComponent)', String.raw`
 FIntPoint UAZInventoryComponent::IndexToTile(int32 Index)
 {
-    return FIntPoint(Index % InventoryStruct.Columns, Index / InventoryStruct.Columns);
+  return FIntPoint(Index % InventoryStruct.Columns, Index / InventoryStruct.Columns);
 }
 int32 UAZInventoryComponent::TileToIndex(FIntPoint Tile)
 {
-    int32 Index = Tile.X + Tile.Y * InventoryStruct.Columns;
-    return Index;
+  int32 Index = Tile.X + Tile.Y * InventoryStruct.Columns;
+  return Index;
 }`)]
       },
       {
@@ -263,49 +266,49 @@ int32 UAZInventoryComponent::TileToIndex(FIntPoint Tile)
           '`IsValidTile`은 범위와 `GridFlags`(사용 가능 칸)를, `IsValidIndex`는 칸이 비어 있거나 드래그 중인 아이템의 원래 자리인지를 확인'
         ],
         examples: [
-          cpp('빈 자리 탐색과 자동 회전 (UAZInventoryComponent::TryAddItem)', String.raw`
+          pair(cpp('빈 자리 탐색과 자동 회전 (UAZInventoryComponent::TryAddItem)', String.raw`
 bool UAZInventoryComponent::TryAddItem(UAZItemBase* ItemToAdd)
 {
-    if (ItemToAdd)
+  if (ItemToAdd)
+  {
+    for (int32 i = 0; i < Items.Num(); i++)
     {
-        for (int32 i = 0; i < Items.Num(); i++)
-        {
-            if (IsRoomAvailable(ItemToAdd, i))
-            {
-                AddItemAt(ItemToAdd, i);
-                return true;
-            }
-            ItemToAdd->RotateItem();
-            if (IsRoomAvailable(ItemToAdd, i))
-            {
-                AddItemAt(ItemToAdd, i);
-                return true;
-            }
-            ItemToAdd->RotateItem();
-        }
-        return false;
+      if (IsRoomAvailable(ItemToAdd, i))
+      {
+        AddItemAt(ItemToAdd, i);
+        return true;
+      }
+      ItemToAdd->RotateItem();
+      if (IsRoomAvailable(ItemToAdd, i))
+      {
+        AddItemAt(ItemToAdd, i);
+        return true;
+      }
+      ItemToAdd->RotateItem();
     }
     return false;
+  }
+  return false;
 }`),
           cpp('배치 가능 여부 검사 (UAZInventoryComponent::IsRoomAvailable)', String.raw`
 bool UAZInventoryComponent::IsRoomAvailable(UAZItemBase* ItemToAdd, int32 TopLeftIndex)
 {
-    FIntPoint Dimensions = ItemToAdd->GetDimensions();
-    FIntPoint Tile = IndexToTile(TopLeftIndex);
-    for (int32 i = Tile.X; i <= Tile.X + Dimensions.X - 1; i++)
+  FIntPoint Dimensions = ItemToAdd->GetDimensions();
+  FIntPoint Tile = IndexToTile(TopLeftIndex);
+  for (int32 i = Tile.X; i <= Tile.X + Dimensions.X - 1; i++)
+  {
+    for (int32 j = Tile.Y; j <= Tile.Y + Dimensions.Y - 1; j++)
     {
-        for (int32 j = Tile.Y; j <= Tile.Y + Dimensions.Y - 1; j++)
-        {
-            if (IsValidTile(FIntPoint(i,j)))
-            {
-                int32 Index = TileToIndex(FIntPoint(i, j));
-                if (!IsValidIndex(Index)) return false;
-            }
-            else return false;
-        }
+      if (IsValidTile(FIntPoint(i,j)))
+      {
+        int32 Index = TileToIndex(FIntPoint(i, j));
+        if (!IsValidIndex(Index)) return false;
+      }
+      else return false;
     }
-    return true;
-}`)
+  }
+  return true;
+}`))
         ]
       },
       {
@@ -316,7 +319,10 @@ bool UAZInventoryComponent::IsRoomAvailable(UAZItemBase* ItemToAdd, int32 TopLef
           '필요한 데이터를 정리해 아이템 종류별 시트로 틀을 새로 만들고, 기획자분들이 값을 채우도록 구성',
           '이후에는 시트를 CSV로 내려받아 다시 가져오기만 하면 돼, 기획자분들이 테스트하며 수치를 직접 고칠 수 있었음'
         ],
-        figures: [[{ src: 'az-datatable-pipeline.png', alt: '처음 받은 시트, 새로 만든 틀, 에디터에 임포트된 DataTable과 반영 경로', width: 100 }]]
+        figures: [
+          [{ svg: 'az-sheet-redesign', alt: '처음 받은 시트를 새로 만든 틀로 바꾸고 에디터에 DataTable로 임포트', width: 100 }],
+          [{ svg: 'az-datatable-pipeline', alt: '시트에서 게임까지의 반영 경로', width: 100 }]
+        ]
       },
       {
         id: 'tmap', title: '초기화 시점 TMap 캐싱과 조회 함수',
@@ -331,31 +337,31 @@ bool UAZInventoryComponent::IsRoomAvailable(UAZItemBase* ItemToAdd, int32 TopLef
           cpp('캐싱 (UAZDataManagerSubsystem::LoadDataTableToMap)', String.raw`
 void UAZDataManagerSubsystem::LoadDataTableToMap(UDataTable* InDataTable)
 {
-    if (!InDataTable) return;
-    for (const auto& RowPair : InDataTable->GetRowMap())
+  if (!InDataTable) return;
+  for (const auto& RowPair : InDataTable->GetRowMap())
+  {
+    FAZBaseItemDataTable* ItemPointer = reinterpret_cast<FAZBaseItemDataTable*>(RowPair.Value);
+    if (ItemPointer)
     {
-        FAZBaseItemDataTable* ItemPointer = reinterpret_cast<FAZBaseItemDataTable*>(RowPair.Value);
-        if (ItemPointer)
-        {
-            int32 ItemID = ItemPointer->ID;
-            FGameplayTag Tag = ItemPointer->GamePlayTag;
-            if (DataMap.Contains(ItemID) || ItemTagIDMap.Contains(Tag)) continue;
-            DataMap.Add(ItemID, ItemPointer);
-            ItemTagIDMap.Add(Tag, ItemID);
-        }
+      int32 ItemID = ItemPointer->ID;
+      FGameplayTag Tag = ItemPointer->GamePlayTag;
+      if (DataMap.Contains(ItemID) || ItemTagIDMap.Contains(Tag)) continue;
+      DataMap.Add(ItemID, ItemPointer);
+      ItemTagIDMap.Add(Tag, ItemID);
     }
+  }
 }`),
           cpp('조회 (UAZDataManagerSubsystem::GetItemDataByID)', String.raw`
 template<typename T>
 const T* GetItemDataByID(int32 TargetID) const
 {
-    const FAZBaseItemDataTable* BaseData = GetItemDataByID(TargetID);
-    return static_cast<const T*>(BaseData);
+  const FAZBaseItemDataTable* BaseData = GetItemDataByID(TargetID);
+  return static_cast<const T*>(BaseData);
 }
 
 const FAZBaseItemDataTable* UAZDataManagerSubsystem::GetItemDataByID(int32 TargetID) const
 {
-    return DataMap.FindRef(TargetID);
+  return DataMap.FindRef(TargetID);
 }`)
         ]
       },
@@ -367,38 +373,38 @@ const FAZBaseItemDataTable* UAZDataManagerSubsystem::GetItemDataByID(int32 Targe
           '기획자가 테이블에 행만 추가하면 코드 수정 없이 인게임에 반영'
         ],
         examples: [
-          cpp('제작 시작 (UAZCraftingComponent::TryStartCrafting)', String.raw`
+          pair(cpp('제작 시작 (UAZCraftingComponent::TryStartCrafting)', String.raw`
 bool UAZCraftingComponent::TryStartCrafting(int32 JobID)
 {
+  ...
+  if (LinkedStashComponent->HasIngredients(CraftingRecipe))
+  {
     ...
-    if (LinkedStashComponent->HasIngredients(CraftingRecipe))
-    {
-        ...
-        FTimerHandle NewHandle; FTimerDelegate TimerDel;
-        TimerDel.BindUObject(this, &UAZCraftingComponent::FinishCrafting, JobID);
-        GetWorld()->GetTimerManager().SetTimer(
-            NewHandle, TimerDel, CraftingRecipe->Craft_Time_sec, false);
-        ActiveCraftingTimers.Add(JobID, NewHandle);
-        LinkedStashComponent->RemoveItemQuantity(CraftingRecipe);
-        ...
-        return true;
-    }
-    return false;
+    FTimerHandle NewHandle; FTimerDelegate TimerDel;
+    TimerDel.BindUObject(this, &UAZCraftingComponent::FinishCrafting, JobID);
+    GetWorld()->GetTimerManager().SetTimer(
+      NewHandle, TimerDel, CraftingRecipe->Craft_Time_sec, false);
+    ActiveCraftingTimers.Add(JobID, NewHandle);
+    LinkedStashComponent->RemoveItemQuantity(CraftingRecipe);
+    ...
+    return true;
+  }
+  return false;
 }`),
           cpp('상점 목록 구성 (UAZStoreWidget::UpdateStoreList)', String.raw`
 void UAZStoreWidget::UpdateStoreList()
 {
+  ...
+  for (const auto Row : AllRows)
+  {
+    if (Row.Value == nullptr) continue;
+    if (Row.Value->PurchasePrice <= 0) continue;
+    UAZStoreItemSlotWidget* NewSlot =
+      CreateWidget<UAZStoreItemSlotWidget>(this, ItemSlotWidgetClass);
     ...
-    for (const auto Row : AllRows)
-    {
-        if (Row.Value == nullptr) continue;
-        if (Row.Value->PurchasePrice <= 0) continue;
-        UAZStoreItemSlotWidget* NewSlot =
-            CreateWidget<UAZStoreItemSlotWidget>(this, ItemSlotWidgetClass);
-        ...
-        StoreListScroll->AddChild(NewSlot);
-    }
-}`)
+    StoreListScroll->AddChild(NewSlot);
+  }
+}`))
         ],
         gallery: [
           { src: 'az-crafting.jpg', alt: '제작 화면' },
@@ -416,33 +422,25 @@ void UAZStoreWidget::UpdateStoreList()
           { src: 'az-bag-panel.jpg', alt: '데이터 에셋의 디테일 패널: 체크박스로 가방 모양 정의', width: 36 },
           { src: 'az-bag-applied.jpg', alt: '실제로 적용된 인벤토리', width: 26 }
         ]],
-        examples: [cpp('체크박스 그리드 그리기 (AZBagShapeDetails::CustomizeChildren)', String.raw`
+        examples: [cpp('체크박스 그리드 그리기 (AZBagShapeDetails::CustomizeChildren, 발췌)', String.raw`
 for (int32 Row = 0; Row < BagDef->Rows; ++Row)
 {
-    for (int32 Col = 0; Col < BagDef->Columns; ++Col)
-    {
-        int32 Index = Row * BagDef->Columns + Col;
-        if (!BagDef->GridFlags.IsValidIndex(Index)) continue;
-        GridPanel->AddSlot(Col, Row)
-        [
-            SNew(SCheckBox)
-            .IsChecked_Lambda([BagDef, Index]() -> ECheckBoxState
-            {
-                if (BagDef && BagDef->GridFlags.IsValidIndex(Index))
-                    return BagDef->GridFlags[Index] ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;
-                return ECheckBoxState::Undetermined;
-            })
-            .OnCheckStateChanged_Lambda([BagDef, Index, PropertyHandle](ECheckBoxState NewState)
-            {
-                if (BagDef && BagDef->GridFlags.IsValidIndex(Index))
-                {
-                    PropertyHandle->NotifyPreChange();
-                    BagDef->GridFlags[Index] = (NewState == ECheckBoxState::Checked);
-                    PropertyHandle->NotifyPostChange(EPropertyChangeType::ValueSet);
-                }
-            })
-        ];
-    }
+  for (int32 Col = 0; Col < BagDef->Columns; ++Col)
+  {
+    int32 Index = Row * BagDef->Columns + Col;
+    if (!BagDef->GridFlags.IsValidIndex(Index)) continue;
+    GridPanel->AddSlot(Col, Row)
+    [
+      SNew(SCheckBox)
+      // ... IsChecked_Lambda: GridFlags[Index] 값을 체크 상태로 표시
+      .OnCheckStateChanged_Lambda([BagDef, Index, PropertyHandle](ECheckBoxState NewState)
+      {
+        PropertyHandle->NotifyPreChange();
+        BagDef->GridFlags[Index] = (NewState == ECheckBoxState::Checked);
+        PropertyHandle->NotifyPostChange(EPropertyChangeType::ValueSet);
+      })
+    ];
+  }
 }`)]
       },
       {
@@ -451,7 +449,7 @@ for (int32 Row = 0; Row < BagDef->Rows; ++Row)
           '동일한 ID의 가방이라도 서로 다른 형태를 가질 수 있도록, 루트박스에서 가방이 생성될 때 데이터 에셋에 같은 ID로 등록된 인벤토리 규격 중 하나를 무작위로 할당',
           '선택된 규격이 가방과 함께 복제되어 모든 플레이어에게 같은 모양으로 표시'
         ],
-        figures: [[{ src: 'az-bag-shapes.png', alt: '같은 ID(604, 605)에 등록된 서로 다른 규격과 적용된 가방 모양', width: 100 }]]
+        figures: [[{ svg: 'az-bag-shapes', alt: '같은 ID(604, 605)에 등록된 서로 다른 규격과 적용된 가방 모양', width: 100 }]]
       }
     ],
     evidence: [
@@ -467,29 +465,29 @@ for (int32 Row = 0; Row < BagDef->Rows; ++Row)
           cpp('루트박스의 아이템과 가방 속 아이템 기록 (AAZChest::ReplicateSubobjects)', String.raw`
 bool AAZChest::ReplicateSubobjects(UActorChannel* Channel, FOutBunch* Bunch, FReplicationFlags* RepFlags)
 {
-    bool bWroteSomething = Super::ReplicateSubobjects(Channel, Bunch, RepFlags);
-    if (LootBoxComponent != nullptr)
-        bWroteSomething |= LootBoxComponent->ReplicateSubobjectsFromItems(Channel, Bunch, RepFlags);
-    for (UAZItemBase* Item : LootBoxComponent->Items)
-    {
-        ...
-        UAZBagItem* BagItem = Cast<UAZBagItem>(Item);
-        ...
-        bWroteSomething |= Channel->ReplicateSubobject(BagItem->InventoryComponent, *Bunch, *RepFlags);
-        bWroteSomething |= BagItem->InventoryComponent->ReplicateSubobjectsFromItems(Channel, Bunch, RepFlags);
-    }
-    return bWroteSomething;
+  bool bWroteSomething = Super::ReplicateSubobjects(Channel, Bunch, RepFlags);
+  if (LootBoxComponent != nullptr)
+    bWroteSomething |= LootBoxComponent->ReplicateSubobjectsFromItems(Channel, Bunch, RepFlags);
+  for (UAZItemBase* Item : LootBoxComponent->Items)
+  {
+    ...
+    UAZBagItem* BagItem = Cast<UAZBagItem>(Item);
+    ...
+    bWroteSomething |= Channel->ReplicateSubobject(BagItem->InventoryComponent, *Bunch, *RepFlags);
+    bWroteSomething |= BagItem->InventoryComponent->ReplicateSubobjectsFromItems(Channel, Bunch, RepFlags);
+  }
+  return bWroteSomething;
 }`),
           cpp('아이템을 채널에 기록 (UAZInventoryComponent::ReplicateSubobjectsFromItems)', String.raw`
 bool UAZInventoryComponent::ReplicateSubobjectsFromItems(UActorChannel* Channel, FOutBunch* Bunch, FReplicationFlags* RepFlags)
 {
-    bool bWroteSomething = false;
-    for (UAZItemBase* Item : Items)
-    {
-        if (Item && Item->IsSupportedForNetworking())
-            bWroteSomething |= Channel->ReplicateSubobject(Item, *Bunch, *RepFlags);
-    }
-    return bWroteSomething;
+  bool bWroteSomething = false;
+  for (UAZItemBase* Item : Items)
+  {
+    if (Item && Item->IsSupportedForNetworking())
+      bWroteSomething |= Channel->ReplicateSubobject(Item, *Bunch, *RepFlags);
+  }
+  return bWroteSomething;
 }`)
         ]
       },
@@ -501,7 +499,7 @@ bool UAZInventoryComponent::ReplicateSubobjectsFromItems(UActorChannel* Channel,
           '해결: 각 클라이언트가 소유한 `PlayerController`의 Server RPC로 요청을 모음, 열기는 `RequestOpenLootBox_Server`, 이동·회전은 `MoveItem_Server`로 처리하고 서버가 접근 가능한 인벤토리인지 확인한 뒤 `OnRep_Items()`를 직접 호출해 호스트 화면도 갱신',
           '결과: 호스트와 클라이언트가 각각 먼저 열고 이동·회전해 두 화면이 같은 것을 확인'
         ],
-        figures: [[{ src: 'az-rpc-sequence.png', alt: 'MoveItem_Server 요청부터 두 화면이 갱신되기까지의 순서', width: 54 }]],
+        figures: [[{ svg: 'az-rpc-sequence', alt: 'MoveItem_Server 요청부터 두 화면이 갱신되기까지의 순서', width: 100 }]],
         gallery: [
           { src: 'az-client2.jpg', alt: 'Client2 화면' },
           { src: 'az-client1.jpg', alt: 'Client1 (Server) 화면' }
@@ -534,70 +532,50 @@ bool UAZInventoryComponent::ReplicateSubobjectsFromItems(UActorChannel* Channel,
           'Parallel: 자식의 성공·실패와 무관하게 모든 자식을 매 프레임 실행 (이동·조준·공격이 독립적으로 동시에 처리되어야 하는 전투의 특성 반영)'
         ],
         examples: [
-          cs('Selector.cs', String.raw`
-public override NodeState Evaluate()
+          pair(cs('Selector.cs (발췌)', String.raw`
+for (int i = 0; i < children.Count; i++)
 {
-    for (int i = 0; i < children.Count; i++)
-    {
-        switch (children[i].Evaluate())
-        {
-            case NodeState.Failure: continue;
-            case NodeState.Running:
-                if (lastRunningIndex != -1 && lastRunningIndex != i)
-                    children[lastRunningIndex].Reset();
-                lastRunningIndex = i;
-                return NodeState.Running;
-            case NodeState.Success:
-                if(lastRunningIndex != -1 && lastRunningIndex != i)
-                    children[lastRunningIndex].Reset();
-                lastRunningIndex = -1;
-                return NodeState.Success;
-        }
-    }
-    if (lastRunningIndex != -1)
-    {
+  switch (children[i].Evaluate())
+  {
+    case NodeState.Failure: continue;
+    case NodeState.Running:
+      if (lastRunningIndex != -1 && lastRunningIndex != i)
         children[lastRunningIndex].Reset();
-        lastRunningIndex = -1;
-    }
-    return NodeState.Failure;
-}`),
-          cs('Sequence.cs', String.raw`
-public override NodeState Evaluate()
+      lastRunningIndex = i;
+      return NodeState.Running;
+    // ... Success도 같은 방식으로 이전 자식을 Reset
+  }
+}
+// ... 모두 실패하면 실행 중이던 자식을 Reset
+return NodeState.Failure;`),
+          cs('Sequence.cs (발췌)', String.raw`
+for (int i = currentIndex; i < children.Count; i++)
 {
-    for (int i = currentIndex; i < children.Count; i++)
-    {
-        switch (children[i].Evaluate())
-        {
-            case NodeState.Running:
-                currentIndex = i;
-                return NodeState.Running;
-            case NodeState.Failure:
-                currentIndex = 0;
-                return NodeState.Failure;
-            case NodeState.Success:
-                continue;
-        }
-    }
-
-    currentIndex = 0;
-    return NodeState.Success;
-}`),
-          cs('Parallel.cs', String.raw`
-public override NodeState Evaluate()
+  switch (children[i].Evaluate())
+  {
+    case NodeState.Running:
+      currentIndex = i;
+      return NodeState.Running;
+    case NodeState.Failure:
+      currentIndex = 0;
+      return NodeState.Failure;
+    case NodeState.Success:
+      continue;
+  }
+}
+currentIndex = 0;
+return NodeState.Success;`)),
+          cs('Parallel.cs (발췌)', String.raw`
+bool anyRunning = false;
+for (int i = 0; i < children.Count; i++)
 {
-    bool anyRunning = false;
-    for (int i = 0; i < children.Count; i++)
-    {
-        NodeState state = children[i].Evaluate();
-
-        if (state == NodeState.Running)
-        {
-            anyRunning = true;
-        }
-    }
-
-    return anyRunning ? NodeState.Running : NodeState.Success;
-}`)
+  NodeState state = children[i].Evaluate();
+  if (state == NodeState.Running)
+  {
+    anyRunning = true;
+  }
+}
+return anyRunning ? NodeState.Running : NodeState.Success;`)
         ]
       },
       {
@@ -606,20 +584,20 @@ public override NodeState Evaluate()
           '사망 → 피격 → 상호작용 순으로 우선 처리하고, 평시에는 Parallel로 조준, 공격(재장전 우선), 이동을 동시 처리',
           '피격되면 진행 중이던 상호작용도 취소'
         ],
-        figures: [[{ src: 'lup-player-bt.png', alt: '플레이어 행동 트리', width: 100 }]],
+        figures: [[{ svg: 'lup-player-bt', alt: '플레이어 행동 트리', width: 100 }]],
         examples: [cs('트리 구성 (PlayerBehaviorTree.cs)', String.raw`
 rootNode = new Selector(new List<BTNode>
 {
-    handleDeathSequence,
-    handleHitSequence,
-    InteractionSequence ,
-    combatParallel,
+  handleDeathSequence,
+  handleHitSequence,
+  InteractionSequence ,
+  combatParallel,
 });
 
 Parallel combatParallel = new Parallel(new List<BTNode> {
-    updateAimDirectionAction,
-    handleActionsSelector,
-    moveAction
+  updateAimDirectionAction,
+  handleActionsSelector,
+  moveAction
 });`)]
       },
       {
@@ -629,14 +607,14 @@ Parallel combatParallel = new Parallel(new List<BTNode> {
           'Melee·Ranged 적은 이 흐름을 `EnemyBehaviorTreeBase`로 공유하고, 공격 시퀀스(`BuildAttackSequence`)만 하위 클래스가 재정의 (그림의 점선 노드)'
         ],
         figures: [
-          [{ src: 'lup-enemy-bt.png', alt: '적 행동 트리 (점선: 하위 클래스가 정의하는 공격 시퀀스)', width: 100 }],
-          [{ src: 'lup-enemy-classes.png', alt: '행동 트리 추상 클래스 다이어그램', width: 46 }]
+          [{ svg: 'lup-enemy-bt', alt: '적 행동 트리 (점선: 하위 클래스가 정의하는 공격 시퀀스)', width: 100 }],
+          [{ svg: 'lup-enemy-classes', alt: '행동 트리 추상 클래스 다이어그램', width: 100 }]
         ],
         examples: [cs('트리 구성 (EnemyBehaviorTreeBase.cs)', String.raw`
 rootNode = new Selector(new List<BTNode>
 {
-    handleDeathSequence, handleHitSequence, outOfRangeReturnSequence,
-    handleAttackSequence,handleMoveSequence, patrolSequence,
+  handleDeathSequence, handleHitSequence, outOfRangeReturnSequence,
+  handleAttackSequence,handleMoveSequence, patrolSequence,
 });`)]
       },
       {
@@ -647,27 +625,27 @@ rootNode = new Selector(new List<BTNode>
           '`TryGetComponent<IInteractable>()`로 구체 타입과 무관하게 상호작용 가능 여부 판별'
         ],
         figures: [[
-          { src: 'lup-interaction-classes.png', alt: '상호작용 클래스 다이어그램', width: 30 },
-          { src: 'lup-chest.jpg', alt: '홀드 게이지가 차면 Interact()가 실행되는 상자', width: 24 }
+          { svg: 'lup-interaction-classes', alt: '상호작용 클래스 다이어그램', width: 78 },
+          { src: 'lup-chest.jpg', alt: '홀드 게이지가 차면 Interact()가 실행되는 상자', width: 22 }
         ]],
         examples: [
-          cs('모든 상호작용 객체가 지켜야 할 행동 규약 (IInteractable.cs)', String.raw`
+          pair(cs('모든 상호작용 객체가 지켜야 할 행동 규약 (IInteractable.cs)', String.raw`
 public interface IInteractable
 {
-    bool TryStartInteraction(float deltaTime);
-    bool CanInteract();
-    void Interact();
-    void ResetInteraction();
+  bool TryStartInteraction(float deltaTime);
+  bool CanInteract();
+  void Interact();
+  void ResetInteraction();
 
-    Transform transform { get; }
-    bool InterruptsOnMove { get; }
+  Transform transform { get; }
+  bool InterruptsOnMove { get; }
 }`),
           cs('타입 분기 없는 감지 (InteractionDetector.cs)', String.raw`
 private void OnTriggerEnter(Collider other)
 {
-    if(other.TryGetComponent(out IInteractable interactable))
-        nearbyInteractables.Add(interactable);
-}`)
+  if(other.TryGetComponent(out IInteractable interactable))
+    nearbyInteractables.Add(interactable);
+}`))
         ]
       },
       {
@@ -677,42 +655,42 @@ private void OnTriggerEnter(Collider other)
           '중앙 이벤트 브로커 패턴을 도입해 게임 로직은 이벤트만 발행하고 UI는 필요한 이벤트만 구독하도록 의존성 분리',
           '발행자는 구독자의 존재를 모른 채 이벤트만 발행하므로, UI를 추가하거나 바꿔도 Chest·Gun 같은 발행 코드는 수정하지 않음'
         ],
-        figures: [[{ src: 'lup-event-broker.png', alt: '발행자(Gun, Chest, InteractionDetector)와 구독자(UI) 사이의 EventBroker', width: 92 }]],
+        figures: [[{ svg: 'lup-event-broker', alt: '발행자(Gun, Chest, InteractionDetector)와 구독자(UI) 사이의 EventBroker', width: 100 }]],
         examples: [
-          cs('발행 (Chest.cs)', String.raw`
+          pair(cs('발행 (Chest.cs)', String.raw`
 public bool TryStartInteraction(float deltaTime)
 {
-    if(!isInteracting) //...
+  if(!isInteracting) //...
 
-    currentTime -= deltaTime;
-    eventBroker.UpdateInteractionTimer(
-        interactionDuration - currentTime,
-        interactionDuration);
+  currentTime -= deltaTime;
+  eventBroker.UpdateInteractionTimer(
+    interactionDuration - currentTime,
+    interactionDuration);
 
-    if (currentTime < 0.0f)
-    {
-        Interact();
-        return true;
-    }
-    return false;
+  if (currentTime < 0.0f)
+  {
+    Interact();
+    return true;
+  }
+  return false;
 }`),
           cs('구독 (InteractionUIController.cs)', String.raw`
 void Start()
 {
-    if (eventBroker != null)
-    {
-        eventBroker.OnInteractionPromptStateChanged += HandlePromptState;
-        eventBroker.OnInteractionTimerUpdated += HandleTimerUpdate;
-    }
+  if (eventBroker != null)
+  {
+    eventBroker.OnInteractionPromptStateChanged += HandlePromptState;
+    eventBroker.OnInteractionTimerUpdated += HandleTimerUpdate;
+  }
 }
 private void OnDestroy()
 {
-    if (eventBroker != null)
-    {
-        eventBroker.OnInteractionPromptStateChanged -= HandlePromptState;
-        eventBroker.OnInteractionTimerUpdated -= HandleTimerUpdate;
-    }
-}`)
+  if (eventBroker != null)
+  {
+    eventBroker.OnInteractionPromptStateChanged -= HandlePromptState;
+    eventBroker.OnInteractionTimerUpdated -= HandleTimerUpdate;
+  }
+}`))
         ]
       },
       {
@@ -724,40 +702,40 @@ private void OnDestroy()
           '풀은 무기마다 하나씩 두어 그 무기의 총알만 관리',
           '총알은 충돌하거나 최대 사거리에 도달하면 꼬리 잔상이 사라질 때까지 기다린 뒤 총알 스스로 풀에 `Return()` 요청'
         ],
-        figures: [[{ src: 'lup-bullet-pool.png', alt: '활성 오브젝트와 비활성 오브젝트(Queue) 사이의 Get, Return', width: 44 }]],
+        figures: [[{ svg: 'lup-bullet-pool', alt: '활성 오브젝트와 비활성 오브젝트(Queue) 사이의 Get, Return', width: 100 }]],
         examples: [
-          cs('BulletObjectPool.cs', String.raw`
+          pair(cs('BulletObjectPool.cs', String.raw`
 [SerializeField]private int initialSize = 20;
 Queue<GameObject> pool = new Queue<GameObject>();
 
 public GameObject Get()
 {
-    if (pool.Count == 0)
-        CreateNewBullet();
+  if (pool.Count == 0)
+    CreateNewBullet();
 
-    GameObject bullet = pool.Dequeue();
-    bullet.SetActive(true);
-    return bullet;
+  GameObject bullet = pool.Dequeue();
+  bullet.SetActive(true);
+  return bullet;
 }
 
 public void Return(GameObject bullet)
 {
-    bullet.SetActive(false);
-    pool.Enqueue(bullet);
+  bullet.SetActive(false);
+  pool.Enqueue(bullet);
 }
 
 public void Init(GameObject bulletPrefab)
 {
-    this.bulletPrefab = bulletPrefab;
-    for (int i = 0; i < initialSize; i++)
-        CreateNewBullet();
+  this.bulletPrefab = bulletPrefab;
+  for (int i = 0; i < initialSize; i++)
+    CreateNewBullet();
 }`),
           cs('꼬리 잔상이 사라진 뒤 스스로 반환 (Bullet.cs, DeactivateRoutine 일부)', String.raw`
 bulletCollider.enabled = false; // 충돌 끄기
 // ... 총알 몸체 VFX 끄기, 꼬리(trail) 중지 (생략)
 yield return new WaitForSeconds(trailFadeTime);
 
-ownerPool.Return(gameObject);`)
+ownerPool.Return(gameObject);`))
         ]
       },
       {
@@ -770,38 +748,38 @@ ownerPool.Return(gameObject);`)
           '반환 타이밍은 duration → 파티클 완료 → fallback 순서로 제어, `IsAlive()`로 파티클 종료를 감지해 지속시간이 바뀌어도 코드 수정 없이 자동 대응하고 재생이 끝나면 스스로 풀로 복귀'
         ],
         examples: [
-          cs('수정 전: GameObject를 키로 사용', String.raw`
+          pair(cs('수정 전: GameObject를 키로 사용', String.raw`
 [SerializeField] private GameObject hitEffectPrefab;
 ...
 vfxObjectPool.SpawnVFX(hitEffectPrefab, transform.position);`),
           cs('수정 후: StringToHash를 키로 사용', String.raw`
 [SerializeField] private string hitEffectName = "HitEffect";
 ...
-vfxObjectPool.SpawnVFX(hitEffectName, transform.position);`),
+vfxObjectPool.SpawnVFX(hitEffectName, transform.position);`)),
           cs('이름으로 꺼내기 (VFXObjectPool.cs, SpawnVFX)', String.raw`
 public GameObject SpawnVFX(string effectName, Vector3 position, bool bLoop = false, float duration = 0f)
 {
-    if (string.IsNullOrEmpty(effectName)) return null;
-    int hashKey = Animator.StringToHash(effectName);
-    if (!poolDict.ContainsKey(hashKey)) return null;
+  if (string.IsNullOrEmpty(effectName)) return null;
+  int hashKey = Animator.StringToHash(effectName);
+  if (!poolDict.ContainsKey(hashKey)) return null;
 
-    GameObject vfx = poolDict[hashKey].Count > 0 ?
-        poolDict[hashKey].Dequeue() : Instantiate(prefabDict[hashKey], transform);
-    vfx.transform.position = position;
-    vfx.SetActive(true);
-    // ... 파티클 loop 설정, 재생 (생략)
-    if (!bLoop) StartCoroutine(ReturnRoutine(hashKey, vfx, mainPS, duration));
-    return vfx;
+  GameObject vfx = poolDict[hashKey].Count > 0 ?
+    poolDict[hashKey].Dequeue() : Instantiate(prefabDict[hashKey], transform);
+  vfx.transform.position = position;
+  vfx.SetActive(true);
+  // ... 파티클 loop 설정, 재생 (생략)
+  if (!bLoop) StartCoroutine(ReturnRoutine(hashKey, vfx, mainPS, duration));
+  return vfx;
 }`),
           cs('반환 타이밍 (VFXObjectPool.cs, ReturnRoutine)', String.raw`
 if (duration > 0f) yield return new WaitForSeconds(duration);
 else if (ps != null)
-    while (ps.IsAlive(true)) yield return null;
+  while (ps.IsAlive(true)) yield return null;
 else yield return new WaitForSeconds(1.0f);
 
 vfx.SetActive(false);
 if (poolDict.ContainsKey(hashKey))
-    poolDict[hashKey].Enqueue(vfx);`)
+  poolDict[hashKey].Enqueue(vfx);`)
         ]
       }
     ],
@@ -829,52 +807,26 @@ if (poolDict.ContainsKey(hashKey))
           '액터별 중력 벡터 하나만 바꾸면 같은 물리 계산식으로 벽이나 천장을 타는 경우까지 처리',
           '플레이어의 속도를 중력 방향 벡터에 투영해 수직 성분과 수평 성분으로 분리하고, 수직 성분에는 가속도와 종단 속도를, 수평 성분에는 공기저항과 마찰력을 적용'
         ],
-        examples: [cpp('속도의 축 분해 (PlayerController.cpp, applyPhysics)', String.raw`
-void PlayerController::applyPhysics(float deltaTime)
+        examples: [cpp('속도의 축 분해 (PlayerController.cpp, applyPhysics 발췌)', String.raw`
+Vector norGravity = gravityVec.GetNormalize();
+// ... 접지 중이면 중력 방향 속도를 없애고, 공중이면 중력 가속도를 더함
+velocity += acceleration * deltaTime;
+
+float gravityLength = velocity.Dot(norGravity);
+Vector gravityVector = norGravity * gravityLength;
+Vector sideVector = velocity - (gravityVector);
+
+// ... 수직 성분: 낙하·상승 속도 상한 적용 (DOWN_MAX_SPEED, UP_MAX_SPEED)
+// ... 수평 성분: 속도 상한 적용 (SIDE_MAX_SPEED)
+if (!onGround)
+  sideVector *= airResistance;
+else
 {
-    // ...
-    Vector norGravity = gravityVec.GetNormalize();
-    if (onGround)
-    {
-        float gravityLength = velocity.Dot(norGravity);
-        velocity -= (norGravity * gravityLength);
-    }
-    else
-        acceleration += gravityVec;
-
-    velocity += acceleration * deltaTime;
-
-    float gravityLength = velocity.Dot(norGravity);
-    Vector gravityVector = norGravity * gravityLength;
-    Vector sideVector = velocity - (gravityVector);
-
-    float sideLength = sideVector.Length();
-
-    if (gravityLength > 0)
-    {
-        if (gravityLength > DOWN_MAX_SPEED)
-            gravityVector = norGravity * DOWN_MAX_SPEED;
-    }
-    else
-    {
-        if (abs(gravityLength) > UP_MAX_SPEED)
-            gravityVector = norGravity * -UP_MAX_SPEED;
-    }
-
-    if (sideLength > SIDE_MAX_SPEED)
-        sideVector = (sideVector.GetNormalize() * SIDE_MAX_SPEED);
-
-    if (!onGround)
-        sideVector *= airResistance;
-    else
-    {
-        sideVector *= friction;
-        if (sideVector.Length() < 1.0f)
-            sideVector = Vector(0.f, 0.f);
-    }
-    velocity = gravityVector + sideVector;
-    // ...
-}`)]
+  sideVector *= friction;
+  if (sideVector.Length() < 1.0f)
+    sideVector = Vector(0.f, 0.f);
+}
+velocity = gravityVector + sideVector;`)]
       },
       {
         id: 'gravity', title: '중력 벡터 하나로 처리한 벽 타기·반동·반사',
@@ -886,7 +838,7 @@ void PlayerController::applyPhysics(float deltaTime)
         ],
         figures: [[{ src: 'dw-gravity.png', alt: '액터별 gravityVec 초기값', width: 100 }]],
         examples: [
-          cpp('공중 사격 반동 (PlayerController.cpp)', String.raw`
+          pair(cpp('공중 사격 반동 (PlayerController.cpp)', String.raw`
 Vector norGravity = gravityVec.GetNormalize();
 float gravityLength = velocity.Dot(norGravity);
 float ShootForce = gravityLength * ShootForceScale;
@@ -897,7 +849,7 @@ wallNormal.Normalize();
 float dotProduct = velocity.Dot(wallNormal);
 Vector reflectedVelocity = velocity - ( wallNormal * dotProduct * 2.0f);
 float bounceStrength = 0.3f;
-velocity = reflectedVelocity * bounceStrength;`)
+velocity = reflectedVelocity * bounceStrength;`))
         ]
       },
       {
@@ -909,8 +861,8 @@ velocity = reflectedVelocity * bounceStrength;`)
           '선분이 확장 경계와 처음 만나는 지점이 hitPos, 그 면의 법선이 normal이며, 이 값으로 `PlayerController`가 벽·천장·바닥 충돌을 구분'
         ],
         figures: [[
-          { src: 'dw-overlap.png', alt: '정적 AABB 오버랩 판정 (CollisionManager::GetOverlapDirection)', width: 46 },
-          { src: 'dw-sweep.png', alt: 'Ray-AABB 스윕 (Scene::SweepLineAgainstList, LineIntersectsAABB)', width: 40 }
+          { svg: 'dw-overlap', alt: '정적 AABB 오버랩 판정 (CollisionManager::GetOverlapDirection)', width: 55 },
+          { svg: 'dw-sweep', alt: 'Ray-AABB 스윕 (Scene::SweepLineAgainstList, LineIntersectsAABB)', width: 45 }
         ]]
       },
       {
@@ -921,65 +873,43 @@ velocity = reflectedVelocity * bounceStrength;`)
           '`SweepLineAgainstList()`: 타일 RECT를 액터 half-size만큼 확장해 후보 중 t값이 가장 작은 지점을 채택'
         ],
         examples: [
-          cpp('CollisionManager::GetOverlapDirection()', String.raw`
-CollisionDirection CollisionManager::GetOverlapDirection(Actor* actor1, Actor* actor2)
+          pair(cpp('CollisionManager::GetOverlapDirection() (발췌)', String.raw`
+RECT overlapRect;
+if (IntersectRect(&overlapRect, actor1Rect, actor2Rect) == FALSE)
+  return CollisionDirection::NONE;
+
+float overlapWidth = static_cast<float>(overlapRect.right - overlapRect.left);
+float overlapHeight = static_cast<float>(overlapRect.bottom - overlapRect.top);
+// ... 두 액터의 중심 좌표 계산
+if (overlapWidth < overlapHeight)
 {
-    // NULL 체크
-    RECT overlapRect;
-    if (IntersectRect(&overlapRect, actor1Rect, actor2Rect) == FALSE)
-        return CollisionDirection::NONE;
-
-    float overlapWidth = static_cast<float>(overlapRect.right - overlapRect.left);
-    float overlapHeight = static_cast<float>(overlapRect.bottom - overlapRect.top);
-    float actor1CenterX = static_cast<float>(actor1Rect->left + actor1Rect->right) / 2.0f;
-    float actor1CenterY = static_cast<float>(actor1Rect->top + actor1Rect->bottom) / 2.0f;
-    float actor2CenterX = static_cast<float>(actor2Rect->left + actor2Rect->right) / 2.0f;
-    float actor2CenterY = static_cast<float>(actor2Rect->top + actor2Rect->bottom) / 2.0f;
-
-    if (overlapWidth < overlapHeight)
-    {
-        // 좌우 충돌
-        if (actor1CenterX < actor2CenterX) return CollisionDirection::LEFT;
-        else return CollisionDirection::RIGHT;
-    }
-    else
-    {
-        // 상하 충돌
-        if (actor1CenterY < actor2CenterY) return CollisionDirection::TOP;
-        else return CollisionDirection::BOTTOM;
-    }
+  if (actor1CenterX < actor2CenterX) return CollisionDirection::LEFT;
+  else return CollisionDirection::RIGHT;
+}
+else
+{
+  if (actor1CenterY < actor2CenterY) return CollisionDirection::TOP;
+  else return CollisionDirection::BOTTOM;
 }`),
-          cpp('LineIntersectsAABB()', String.raw`
-bool LineIntersectsAABB(Vector p0, Vector p1, const RECT& rect,
-                        Vector& outNormal, Vector& outPos, float& t)
+          cpp('LineIntersectsAABB() (발췌)', String.raw`
+Vector dir = p1 - p0;
+float tMin = 0.0f;
+float tMax = 1.0f;
+Vector normal;
+if (dir.x != 0)
 {
-    Vector dir = p1 - p0;
-    float tMin = 0.0f;
-    float tMax = 1.0f;
-    Vector normal;
-    if (dir.x != 0)
-    {
-        float tx1 = (rect.left - p0.x) / dir.x;
-        float tx2 = (rect.right - p0.x) / dir.x;
-
-        Vector nx = (tx1 < tx2) ? Vector(-1, 0) : Vector(1, 0);
-        if (tx1 > tx2) std::swap(tx1, tx2);
-
-        if (tx1 > tMin) normal = nx;
-
-        tMin = max(tMin, tx1);
-        tMax = min(tMax, tx2);
-
-        if (tMin > tMax) return false;
-    }
-    else if (p0.x < rect.left || p0.x > rect.right) return false;
-    // ... y축도 같은 방식으로 검사
-    outPos = p0 + dir * tMin;
-    outPos += normal * (tMin == 0.f ? 2.0f : 0.01f);
-    outNormal = normal;
-    t = tMin;
-    return true;
-}`)
+  float tx1 = (rect.left - p0.x) / dir.x;
+  float tx2 = (rect.right - p0.x) / dir.x;
+  Vector nx = (tx1 < tx2) ? Vector(-1, 0) : Vector(1, 0);
+  if (tx1 > tx2) std::swap(tx1, tx2);
+  if (tx1 > tMin) normal = nx;
+  tMin = max(tMin, tx1);
+  tMax = min(tMax, tx2);
+  if (tMin > tMax) return false;
+}
+// ... y축도 같은 방식으로 검사
+outPos = p0 + dir * tMin;
+outPos += normal * (tMin == 0.f ? 2.0f : 0.01f);`))
         ]
       },
       {
@@ -1005,36 +935,24 @@ bool LineIntersectsAABB(Vector p0, Vector p1, const RECT& rect,
           'Main_Section은 `unordered_set`으로 이미 뽑힌 번호를 걸러 같은 구간이 한 판에 두 번 나오지 않도록 처리',
           '`createSection()`이 섹션의 각 셀 값을 실제 충돌체와 렌더링 액터로 객체화, 에디터가 저장한 .tilemap 데이터가 로딩 시 파싱되어 이 함수까지 이어짐'
         ],
-        examples: [cpp('GameScene::GenerateRandomMap()', String.raw`
-void GameScene::GenerateRandomMap()
+        examples: [cpp('GameScene::GenerateRandomMap() (발췌: Main_Section 선택)', String.raw`
+// First_Section 하나를 무작위로 골라 배치한 뒤
+std::uniform_int_distribution<> random_Main_Section(1, MainSectionCount);
+for (int i = 0; i < MainSectionPickCount; i++)
 {
-    static std::random_device rd;
-    static std::mt19937 gen(rd());
-    std::uniform_int_distribution<> random_First_Section(1, FirstSectionCount);
-    string selected_First_Section = "First_Section_" + to_string(random_First_Section(gen));
-    // First_Section 배치: 섹션 셀을 순회하며 createSection()으로 객체화
-
-    std::uniform_int_distribution<> random_Main_Section(1, MainSectionCount);
-    for (int i = 0; i < MainSectionPickCount; i++)
-    {
-        string selected_Main_Section;
-        while (true)
-        {
-            int selected_num = random_Main_Section(gen);
-            if (alreadyCreated.find(selected_num) != alreadyCreated.end())
-                continue;
-            alreadyCreated.insert(selected_num);
-            selected_Main_Section = "Main_Section_" + to_string(selected_num);
-            break;
-        }
-        // Main_Section 배치: 섹션 셀을 순회하며 createSection()으로 객체화
-    }
-
-    std::uniform_int_distribution<> random_End_Section(1, EndSectionCount);
-    int selected_num = random_End_Section(gen);
-    string selected_End_Section = "End_Section_" + to_string(selected_num);
-    // End_Section 배치: 섹션 셀을 순회하며 createSection()으로 객체화
-}`)]
+  string selected_Main_Section;
+  while (true)
+  {
+    int selected_num = random_Main_Section(gen);
+    if (alreadyCreated.find(selected_num) != alreadyCreated.end())
+      continue;
+    alreadyCreated.insert(selected_num);
+    selected_Main_Section = "Main_Section_" + to_string(selected_num);
+    break;
+  }
+  // Main_Section 배치: 섹션 셀을 순회하며 createSection()으로 객체화
+}
+// 마지막으로 End_Section 하나를 무작위로 골라 배치`)]
       },
       {
         id: 'fsm', title: '유한 상태 머신(FSM) 몬스터 AI',
@@ -1044,7 +962,7 @@ void GameScene::GenerateRandomMap()
           'HIT는 어느 상태에서든 피해를 받으면 진입하고, 피격 애니메이션이 끝나면 지상이면 IDLE, 공중이면 FALL로 복귀',
           '전이 조건은 몬스터 성격에 맞게 다르게 설계: Frog는 플레이어와의 거리 하나로 점프를 준비하는 단계형 전이, Bat은 스폰 시 주변 지형을 감지해 매달릴 면을 정하고 그 면이 사라지거나 플레이어가 아래로 내려오면 추격으로 전환하는 반응형 전이'
         ],
-        figures: [[{ src: 'dw-fsm.png', alt: 'Frog 몬스터의 상태 전이 구조', width: 100 }]]
+        figures: [[{ svg: 'dw-fsm', alt: 'Frog 몬스터의 상태 전이 구조', width: 100 }]]
       }
     ],
     evidence: []

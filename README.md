@@ -8,7 +8,8 @@
 | --- | --- |
 | 이력서 내용 (소개, 기술, 프로젝트, 교육·학력) | `src/content.mjs` |
 | 포트폴리오 내용 (화면, 설명, 그림, 코드, 트러블슈팅) | `src/portfolio-content.mjs` |
-| 그림 파일 | `public/assets/` |
+| 화면 캡처 | `public/assets/` |
+| 다이어그램 (도형과 글자로 그린 SVG) | `scripts/draw-diagrams.mjs` |
 | 사이트 주소 | `src/site.mjs` |
 
 ## 명령
@@ -20,6 +21,8 @@ npx playwright install chromium   # 처음 한 번 (PDF를 만드는 브라우�
 npm run dev     # http://127.0.0.1:4173 미리보기 (내용을 고치면 npm run build 후 새로고침)
 npm run pdf     # 미리보기 서버가 켜진 상태에서 public/resume.pdf, public/portfolio.pdf 생성
 npm run check   # 링크, 문서 형식 검사
+
+node scripts/draw-diagrams.mjs   # 다이어그램을 고쳤을 때: public/assets/diagrams/*.svg 다시 그리기
 ```
 
 ## 배포

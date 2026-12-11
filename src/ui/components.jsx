@@ -207,24 +207,30 @@ export const Gallery = ({ images, className, printRow, single, printCompact }) =
 };
 
 // 도식·작은 캡처: 한 줄(row)에 여러 장을 나란히 둔다. width는 본문 폭에 대한 비율(%)이고, 모바일에서는 한 장씩 가득 채운다.
-// 흰 바탕에 옅은 테두리 — 도식의 바탕이 흰색이라 본문과 구분되게 한다
+// svg: 'name'이면 public/assets/diagrams/name.svg를 HTML에 그대로 넣는다 (scripts/draw-diagrams.mjs가 그린 벡터 도식).
+// src면 그림 파일(화면 캡처)이고, 눌러서 확대할 수 있다.
+const diagramSvg = name => readFileSync(path.join(root, 'public/assets/diagrams', `${name}.svg`), 'utf8').replace(/ width="[\d.]+" height="[\d.]+"/, '');
+const frame = 'block w-full overflow-hidden rounded-sm border border-line bg-white p-2 print:border-transparent print:shadow-[inset_0_0_0_1px_var(--color-line)]';
 export const Figures = ({ rows }) => rows?.map((row, i) => (
   <div key={i} className="mt-4 flex flex-wrap items-start gap-4 print:mt-3 print:gap-3">
     {row.map(image => (
-      <figure key={image.src} className="w-(--w) min-w-0 break-inside-avoid mobile:w-full" style={{ '--w': row.length > 1 ? `calc(${image.width}% - 0.5rem)` : `${image.width}%` }}>
-        <button className="image-expand block w-full overflow-hidden rounded-sm border border-line bg-white p-2 print:border-transparent print:shadow-[inset_0_0_0_1px_var(--color-line)]" type="button" data-image={`/assets/${image.src}`} data-caption={image.alt} aria-label={`${image.alt} 확대`}>
-          <img className="block w-full" src={`/assets/${image.src}`} {...imageSize(image.src)} alt={image.alt} loading="lazy" decoding="async" />
-        </button>
+      <figure key={image.svg || image.src} className="w-(--w) min-w-0 break-inside-avoid mobile:w-full" style={{ '--w': row.length > 1 ? `calc(${image.width}% - 0.5rem)` : `${image.width}%` }}>
+        {image.svg ? (
+          <div className={cx(frame, 'architecture-diagram p-3 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full')} role="img" aria-label={image.alt} dangerouslySetInnerHTML={{ __html: diagramSvg(image.svg) }} />
+        ) : (
+          <button className={cx(frame, 'image-expand')} type="button" data-image={`/assets/${image.src}`} data-caption={image.alt} aria-label={`${image.alt} 확대`}>
+            <img className="block w-full" src={`/assets/${image.src}`} {...imageSize(image.src)} alt={image.alt} loading="lazy" decoding="async" />
+          </button>
+        )}
         <Meta as="figcaption" className="mt-2">{image.alt}</Meta>
       </figure>
     ))}
   </div>
 ));
 
-// lang: highlight.js 언어 이름 (csharp, cpp)
 // 짧은 코드는 PDF에서 한 쪽에 묶고, 긴 코드는 쪽 사이에서 나뉘게 둔다 — 통째로 묶으면 다음 쪽으로 밀려 앞쪽 아래가 크게 빈다
 export const CodeExample = ({ label, code, lang = 'csharp' }) => (
-  <figure className={cx('mt-4', code.split('\n').length <= 14 && 'print:break-inside-avoid')}>
+  <figure className={cx('mt-4 min-w-0', code.split('\n').length <= 14 && 'print:break-inside-avoid')}>
     <Meta as="figcaption" className="mb-1.5 print:break-after-avoid">{label}</Meta>
     <pre className={cx(text.meta, 'syntax-block rounded-sm border border-line bg-[#f6f8fa] px-4 py-3.5 leading-6 tracking-normal break-words print:leading-5 whitespace-pre-wrap text-[#24292f] print:border-transparent print:shadow-[inset_0_0_0_1px_var(--color-line)]')}>
       <code className="font-mono" dangerouslySetInnerHTML={{ __html: hljs.highlight(code, { language: lang, ignoreIllegals: true }).value }} />

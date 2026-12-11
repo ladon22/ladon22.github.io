@@ -1,5 +1,5 @@
 // 페이지: 공통 컴포넌트를 조립만 한다. 크기·간격은 components.jsx에서만 정한다.
-import { profile, projects, skills, records } from '../content.mjs';
+import { profile, projects, projectGroups, skills, records } from '../content.mjs';
 import { portfolioDoc } from '../portfolio-content.mjs';
 import { origin } from '../site.mjs';
 import { Document } from './layout.jsx';
@@ -39,6 +39,20 @@ const Record = ({ icon, name, line, note }) => (
     </div>
   </div>
 );
+// 묶음 머리줄: 표시 + 이름·보조 줄, 아래에 구분선. 바로 뒤 첫 프로젝트와 같은 쪽에 둔다
+const GroupHead = ({ icon, name, line }) => (
+  <header className="flex gap-x-4 mobile:gap-x-3 print:break-inside-avoid print:break-after-avoid">
+    <Mark icon={icon} />
+    <div className="min-w-0 flex-1 border-b border-line pb-3.5 print:pb-2.5">
+      <h3 className={text.item}>{name}</h3>
+      <p className={cx(text.lead, 'flex flex-wrap items-center leading-6 tabular-nums')}>
+        {line.map((part, i) => <span key={part} className="inline-flex items-center">{i > 0 && <Bar />}{part}</span>)}
+      </p>
+    </div>
+  </header>
+);
+// 표시 너비 + 간격만큼의 들여쓰기: 프로젝트가 묶음 이름과 같은 세로선에 맞는다
+const underMark = 'pl-14 mobile:pl-13';
 const Records = ({ id, title, items }) => (
   <ResumeSection id={id} title={title} className="print:break-inside-avoid">
     <div className="grid gap-6 pt-7 mobile:pt-6 print:gap-5 print:pt-5">
@@ -97,8 +111,13 @@ function Resume() {
       </ResumeSection>
       {/* 프로젝트는 위에서 아래로 쌓는다. 사이는 선 없이 간격으로만 나눈다 */}
       <ResumeSection id="projects" title="프로젝트">
-        {projects.map((project, n) => (
-          <article key={project.id} id={`resume-${project.id}`} className={cx('resume-project print:break-inside-avoid', n > 0 ? 'pt-11 mobile:pt-9 print:pt-9' : 'pt-7 mobile:pt-6 print:pt-5')}>
+        {/* 묶음 사이는 프로젝트 사이보다 넓게 띄워, 묶음이 먼저 눈에 들어오게 한다 */}
+        {projectGroups.map((group, g) => (
+          <section key={group.id} className={g > 0 ? 'pt-16 mobile:pt-13 print:pt-12' : 'pt-7 mobile:pt-6 print:pt-5'}>
+            <GroupHead {...group} />
+            <div className={underMark}>
+            {projects.filter(project => project.group === group.id).map((project, n) => (
+          <article key={project.id} id={`resume-${project.id}`} className={cx('resume-project print:break-inside-avoid', n > 0 ? 'pt-11 mobile:pt-9 print:pt-9' : 'pt-6 print:pt-4')}>
             {/* 이름만 굵게, 종류는 보조 글씨로 — 굵은 글씨가 둘이면 어디가 제목인지 늦게 읽힌다 */}
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h3 className={text.item}><a href={portfolioHref(project)}>{project.name}</a></h3>
@@ -113,6 +132,9 @@ function Resume() {
             <p className={cx(text.meta, 'mt-4 text-secondary')}><TechTokens items={project.tech} /></p>
             <IconLinks links={project.links} className="mt-3" />
           </article>
+        ))}
+            </div>
+          </section>
         ))}
       </ResumeSection>
       <Records id="training" title="교육·수상" items={records.training} />
@@ -139,7 +161,12 @@ const FactRows = ({ rows }) => (
     ))}
   </dl>
 );
-const Examples = ({ items }) => items?.map(item => <CodeExample key={item.label} label={item.label} code={item.code} lang={item.lang} />);
+// pair: 짝인 코드 두 개를 좌우로 나란히 (모바일은 위아래)
+const Examples = ({ items }) => items?.map(item => item.pair ? (
+  <div key={item.pair[0].label} className="flex items-start gap-x-4 mobile:block print:gap-x-3">
+    {item.pair.map(code => <div key={code.label} className="min-w-0 flex-1"><CodeExample label={code.label} code={code.code} lang={code.lang} /></div>)}
+  </div>
+) : <CodeExample key={item.label} label={item.label} code={item.code} lang={item.lang} />);
 // 사례 불릿의 '문제:'·'원인:' 같은 단계 이름은 굵게 써서 본문과 구분한다
 const stepLabel = /^(문제|원인|해결|결과): /;
 const LabeledBullets = ({ items }) => (

@@ -13,17 +13,23 @@ export const profile = {
 
 export const skills = [
   { label: '언어', items: ['C++', 'C#'] },
-  { label: 'Unreal 5', items: ['C++ 게임플레이', 'UMG', 'Replication(Server RPC, ReplicateSubobjects)', '커스텀 에디터 툴', 'DataTable 설계'] },
-  { label: 'Unity 6', items: ['UGUI', '코루틴', '오브젝트 풀링', '행동 트리 자체 구현', 'Android 스토어 출시'] },
-  { label: '서비스 연동', items: ['Firebase Auth', 'Firebase Realtime Database', 'Google Play Games', 'AdMob(UMP/GDPR)'] },
-  { label: '협업 도구', items: ['Git(GitHub)', 'SVN(TortoiseSVN)', 'Visual Studio 2022'] }
+  { label: '엔진·API', items: ['Unreal Engine 5', 'Unity 6', 'WinAPI'] },
+  { label: 'Unreal', items: ['UMG', 'Replication(Server RPC, ReplicateSubobjects)', '커스텀 에디터 툴', 'DataTable'] },
+  { label: 'Unity', items: ['UGUI', '코루틴', '오브젝트 풀링'] },
+  { label: '외부 서비스', items: ['Firebase Auth', 'Firebase Realtime Database', 'Google Play Games', 'AdMob(UMP/GDPR)'] },
+  { label: '버전 관리', items: ['Git(GitHub)', 'SVN(TortoiseSVN)'] }
+];
+
+// 프로젝트 묶음: 이력서에서 묶음 머리줄(이름 + 보조 줄) 아래에 그 묶음의 프로젝트가 놓인다 (project.group으로 연결)
+export const projectGroups = [
+  { id: 'personal', icon: 'user', name: '개인 프로젝트', line: ['2025.08 – 2026.07', '프로젝트 4개', '구글 플레이 출시 1개'] }
 ];
 
 // 프로젝트: 최근 것부터. 이력서와 포트폴리오가 같은 순서를 쓴다.
 // team: 인원, role: 담당 — 이름 아래 '기간 | 인원 | 담당' 한 줄로 보인다
 export const projects = [
   {
-    id: 'crown-rush', name: 'Crown Rush', kind: '모바일 턴제 생존 퍼즐 (구글 플레이 출시)',
+    id: 'crown-rush', group: 'personal', name: 'Crown Rush', kind: '모바일 턴제 생존 퍼즐 (구글 플레이 출시)',
     period: '2026.04 – 2026.07', team: '1인 개발', role: '기획부터 운영까지 전 과정',
     description: '체스 기물의 이동 규칙을 적 AI로 가져온 모바일 턴제 생존 퍼즐입니다. 스토어 출시 후 광고 수익화와 온라인 랭킹까지 운영하고 있습니다.',
     summary: [
@@ -41,7 +47,7 @@ export const projects = [
     ]
   },
   {
-    id: 'ashzero', name: 'AshZero', kind: '멀티플레이 익스트랙션 슈터 (수료 프로젝트 최우수상)',
+    id: 'ashzero', group: 'personal', name: 'AshZero', kind: '멀티플레이 익스트랙션 슈터 (수료 프로젝트 최우수상)',
     period: '2025.11 – 2026.01', team: '14인 팀 (개발 3인)', role: '인벤토리·아이템·제작·상점·장비 담당',
     description: '기획·아트와 협업한 멀티플레이 익스트랙션 슈터입니다. 타르코프 스타일 그리드 인벤토리와 아이템·제작·상점 시스템을 구현했습니다.',
     summary: [
@@ -58,7 +64,7 @@ export const projects = [
     ]
   },
   {
-    id: 'project-lup', name: 'projectLUP', kind: '모바일 익스트랙션 슈터',
+    id: 'project-lup', group: 'personal', name: 'projectLUP', kind: '모바일 익스트랙션 슈터',
     period: '2025.10 – 2025.11', team: '2인 (전체 13인)', role: '플레이어·적 AI·전투·인벤토리 담당',
     description: '모바일 익스트랙션 슈터입니다. 기존 에셋 없이 핵심 시스템을 직접 설계해 구현했습니다.',
     summary: [
@@ -74,7 +80,7 @@ export const projects = [
     ]
   },
   {
-    id: 'downwell', name: 'DownWell 모작', kind: '상용 엔진 없이 만든 수직 낙하 액션',
+    id: 'downwell', group: 'personal', name: 'DownWell 모작', kind: '상용 엔진 없이 만든 수직 낙하 액션',
     period: '2025.08', team: '1인 개발', role: '게임 루프부터 직접 구현',
     description: '물리 연산이 핵심인 수직 낙하 액션을 상용 엔진 없이 모작하며 엔진 내부 원리를 학습했습니다.',
     summary: [
