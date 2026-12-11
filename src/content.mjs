@@ -12,10 +12,8 @@ export const profile = {
 };
 
 export const skills = [
-  { label: '언어', items: ['C++', 'C#'] },
-  { label: '엔진·API', items: ['Unreal Engine 5', 'Unity 6', 'WinAPI'] },
-  { label: 'Unreal', items: ['UMG', 'Replication(Server RPC, ReplicateSubobjects)', '커스텀 에디터 툴', 'DataTable'] },
-  { label: 'Unity', items: ['UGUI', '코루틴', '오브젝트 풀링'] },
+  { label: '언어·엔진', items: ['C++', 'C#', 'Unreal Engine 5', 'Unity 6', 'WinAPI'] },
+  { label: '엔진 기능', items: ['UMG', 'UGUI', 'Replication(Server RPC, ReplicateSubobjects)', '커스텀 에디터 툴', 'DataTable'] },
   { label: '외부 서비스', items: ['Firebase Auth', 'Firebase Realtime Database', 'Google Play Games', 'AdMob(UMP/GDPR)'] },
   { label: '버전 관리', items: ['Git(GitHub)', 'SVN(TortoiseSVN)'] }
 ];
