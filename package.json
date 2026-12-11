@@ -1,0 +1,24 @@
+{
+  "name": "kimsuhyuk-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node --import tsx scripts/build.mjs",
+    "dev": "node --import tsx scripts/serve.mjs",
+    "check": "node --import tsx scripts/check.mjs",
+    "pdf": "node --import tsx scripts/export-pdfs.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.3",
+    "highlight.js": "^11.12.0",
+    "playwright": "1.62.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.3",
+    "tsx": "4.23.15"
+  }
+}
